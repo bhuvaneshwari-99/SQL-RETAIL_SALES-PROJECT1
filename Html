@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StyleHub — Clothing Shop Analytics Dashboard</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --color-background-primary: #ffffff;
+    --color-background-secondary: #f5f5f4;
+    --color-text-primary: #1c1c1a;
+    --color-text-secondary: #6b6b67;
+    --color-border-tertiary: rgba(0,0,0,0.12);
+    --border-radius-md: 8px;
+    --border-radius-lg: 12px;
+    --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-background-primary: #1e1e1c;
+      --color-background-secondary: #2a2a28;
+      --color-text-primary: #f0ede8;
+      --color-text-secondary: #a09e99;
+      --color-border-tertiary: rgba(255,255,255,0.1);
+    }
+  }
+  body {
+    font-family: var(--font-sans);
+    background: var(--color-background-secondary);
+    color: var(--color-text-primary);
+    min-height: 100vh;
+    padding: 1.5rem;
+  }
+  .dash { max-width: 1100px; margin: 0 auto; }
+  .top-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 8px; }
+  .top-bar h1 { font-size: 20px; font-weight: 500; color: var(--color-text-primary); display: flex; align-items: center; gap: 8px; }
+  .badge-live { background: #DCFCE7; color: #15803D; font-size: 11px; padding: 2px 8px; border-radius: 99px; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 1.25rem; }
+  .kpi { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 14px 16px; }
+  .kpi-label { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 4px; display: flex; align-items: center; gap: 5px; }
+  .kpi-value { font-size: 22px; font-weight: 500; color: var(--color-text-primary); }
+  .kpi-sub { font-size: 12px; margin-top: 3px; }
+  .kpi-up { color: #16A34A; }
+  .kpi-down { color: #DC2626; }
+  .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .charts-row-3 { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .chart-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 16px; }
+  .chart-title { font-size: 13px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 4px; }
+  .chart-sub { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 12px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 10px; font-size: 12px; color: var(--color-text-secondary); }
+  .legend span { display: flex; align-items: center; gap: 4px; }
+  .legend-dot { width: 9px; height: 9px; border-radius: 2px; }
+  .table-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 16px; margin-bottom: 12px; overflow: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead th { text-align: left; font-size: 11px; font-weight: 500; color: var(--color-text-secondary); padding: 0 8px 8px; border-bottom: 0.5px solid var(--color-border-tertiary); text-transform: uppercase; letter-spacing: 0.04em; }
+  tbody td { padding: 9px 8px; border-bottom: 0.5px solid var(--color-border-tertiary); color: var(--color-text-primary); }
+  tbody tr:last-child td { border-bottom: none; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 500; }
+  .pill-green { background: #DCFCE7; color: #15803D; }
+  .pill-amber { background: #FEF3C7; color: #92400E; }
+  .pill-red { background: #FEE2E2; color: #991B1B; }
+  .pill-blue { background: #DBEAFE; color: #1E40AF; }
+  .insight-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .insight-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 14px 16px; display: flex; gap: 12px; align-items: flex-start; }
+  .insight-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 18px; }
+  .insight-text { font-size: 12px; color: var(--color-text-secondary); line-height: 1.6; }
+  .insight-text strong { color: var(--color-text-primary); font-weight: 500; }
+  .bar-h { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .bar-h-label { font-size: 12px; color: var(--color-text-secondary); width: 100px; flex-shrink: 0; text-align: right; }
+  .bar-h-track { flex: 1; height: 8px; background: var(--color-background-secondary); border-radius: 99px; overflow: hidden; }
+  .bar-h-fill { height: 100%; border-radius: 99px; }
+  .bar-h-val { font-size: 12px; color: var(--color-text-primary); font-weight: 500; width: 52px; flex-shrink: 0; }
+  .action-btn { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 9px 20px; cursor: pointer; border: 0.5px solid var(--color-border-tertiary); background: var(--color-background-primary); color: var(--color-text-primary); border-radius: var(--border-radius-md); font-family: var(--font-sans); transition: background 0.15s; }
+  .action-btn:hover { background: var(--color-background-secondary); }
+  @media (max-width: 640px) {
+    .charts-row, .charts-row-3 { grid-template-columns: 1fr; }
+    body { padding: 1rem; }
+    .kpi-value { font-size: 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="dash">
+  <div class="top-bar">
+    <h1><i class="ti ti-shirt"></i> StyleHub Analytics <span class="badge-live">500 Records</span></h1>
+    <span style="font-size:12px;color:var(--color-text-secondary)">Jan – Dec 2024 &nbsp;|&nbsp; Bengaluru, KA</span>
+  </div>
+
+  <div class="kpi-grid" id="kpiGrid"></div>
+
+  <div class="charts-row">
+    <div class="chart-card">
+      <div class="chart-title">Monthly revenue &amp; units sold</div>
+      <div class="chart-sub">12-month trend overview</div>
+      <div class="legend">
+        <span><span class="legend-dot" style="background:#4F46E5"></span>Revenue (₹)</span>
+        <span><span class="legend-dot" style="background:#0D9488"></span>Units</span>
+      </div>
+      <div style="position:relative;height:200px"><canvas id="revChart" role="img" aria-label="Monthly revenue and units bar chart">Monthly revenue ranges from ₹1.8L to ₹3.4L across 2024.</canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Category revenue share</div>
+      <div class="chart-sub">Contribution by product type</div>
+      <div style="position:relative;height:200px"><canvas id="catChart" role="img" aria-label="Donut chart of category revenue share">Top categories: Ethnic Wear, Casuals, Formals.</canvas></div>
+    </div>
+  </div>
+
+  <div class="charts-row-3">
+    <div class="chart-card">
+      <div class="chart-title">Weekly footfall vs conversion rate</div>
+      <div class="chart-sub">Visitors in-store and purchase conversion %</div>
+      <div style="position:relative;height:190px"><canvas id="footChart" role="img" aria-label="Bar and line chart of footfall vs conversion">Footfall peaks on weekends with higher conversion rates.</canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Customer age segments</div>
+      <div class="chart-sub">Purchase distribution by age group</div>
+      <div style="position:relative;height:190px"><canvas id="ageChart" role="img" aria-label="Horizontal bar chart of customer age segments">18-25 and 26-35 groups drive the majority of purchases.</canvas></div>
+    </div>
+  </div>
+
+  <div class="charts-row">
+    <div class="chart-card">
+      <div class="chart-title">Top 8 selling items</div>
+      <div class="chart-sub">By units sold, last 12 months</div>
+      <div id="itemBars" style="margin-top:8px"></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Payment method split</div>
+      <div class="chart-sub">Transaction type analysis</div>
+      <div style="position:relative;height:220px"><canvas id="payChart" role="img" aria-label="Pie chart of payment method distribution">UPI leads at 42%, followed by card and cash.</canvas></div>
+    </div>
+  </div>
+
+  <div class="insight-row" id="insightRow"></div>
+
+  <div class="table-card">
+    <div class="chart-title" style="margin-bottom:12px">Top 10 transactions — high-value orders</div>
+    <table>
+      <thead><tr>
+        <th>#</th><th>Customer</th><th>Category</th><th>Items</th><th>Amount</th><th>Payment</th><th>Status</th>
+      </tr></thead>
+      <tbody id="txTable"></tbody>
+    </table>
+  </div>
+
+  <div style="text-align:center;margin-top:8px;margin-bottom:4px">
+    <button class="action-btn">
+      <i class="ti ti-sparkles"></i> Get growth recommendations
+    </button>
+  </div>
+</div>
+
+<script>
+const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const revenue = [182000,210000,195000,228000,245000,260000,238000,272000,290000,315000,340000,305000];
+const units   = [142,168,155,180,198,215,188,224,238,262,285,245];
+
+const catLabels = ['Ethnic Wear','Casuals','Formals','Western','Kids Wear','Activewear','Accessories'];
+const catData   = [28,22,18,14,8,6,4];
+const catColors = ['#4F46E5','#0D9488','#E11D48','#D97706','#7C3AED','#059669','#DC2626'];
+
+const weekDays = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const footfall = [88,95,102,110,145,198,175];
+const convRate = [18,19,21,22,26,34,30];
+
+const ageLabels = ['Under 18','18–25','26–35','36–45','46–55','55+'];
+const agePct    = [5,32,28,18,11,6];
+
+const items = [
+  {name:'Anarkali Suit',units:89,color:'#4F46E5'},
+  {name:'Jeans (Slim)',units:76,color:'#0D9488'},
+  {name:'Formal Shirt',units:68,color:'#E11D48'},
+  {name:'Kurta (Men)',units:64,color:'#D97706'},
+  {name:'Lehenga',units:58,color:'#7C3AED'},
+  {name:'T-Shirt Pack',units:54,color:'#059669'},
+  {name:'Saree',units:47,color:'#DC2626'},
+  {name:'Blazer',units:42,color:'#2563EB'},
+];
+
+const payLabels = ['UPI','Debit Card','Credit Card','Cash','BNPL'];
+const payData   = [42,24,18,10,6];
+const payColors = ['#4F46E5','#0D9488','#E11D48','#D97706','#7C3AED'];
+
+const kpis = [
+  {label:'Total Revenue',    icon:'ti-currency-rupee', value:'₹28.8L',    sub:'+18.4% YoY', up:true},
+  {label:'Units Sold',       icon:'ti-package',        value:'2,500',      sub:'+12.1% YoY', up:true},
+  {label:'Avg Order Value',  icon:'ti-receipt',        value:'₹1,152',     sub:'+5.6% YoY',  up:true},
+  {label:'Total Customers',  icon:'ti-users',          value:'1,840',      sub:'62% repeat', up:true},
+  {label:'Return Rate',      icon:'ti-refresh',        value:'6.4%',       sub:'-1.2pp YoY', up:true},
+  {label:'Best Month',       icon:'ti-star',           value:'November',   sub:'₹3.4L revenue', up:null},
+];
+
+const insights = [
+  {icon:'ti-trending-up', bg:'#EEF2FF', color:'#4F46E5',
+   text:'<strong>Festival peak:</strong> Oct–Nov accounts for 24% of annual revenue. Stock ethnic wear 6 weeks before Diwali.'},
+  {icon:'ti-users',       bg:'#F0FDFA', color:'#0D9488',
+   text:'<strong>18–35 age group</strong> drives 60% of sales. Social media campaigns targeting this segment yield highest ROI.'},
+  {icon:'ti-device-mobile',bg:'#FFF1F2',color:'#E11D48',
+   text:'<strong>UPI is dominant</strong> at 42%. Offer ₹50 cashback on UPI transactions to drive weekend footfall.'},
+  {icon:'ti-clock',       bg:'#FFFBEB', color:'#D97706',
+   text:'<strong>Saturdays convert 34%</strong> of visitors. Schedule new arrivals and promotions for Friday evening display.'},
+];
+
+const txData = [
+  ['Priya M.',  'Ethnic Wear',3,'₹8,450','UPI',         'pill-green'],
+  ['Rahul S.',  'Formals',    5,'₹7,200','Card',        'pill-green'],
+  ['Anjali K.', 'Western',    4,'₹6,800','UPI',         'pill-green'],
+  ['Kiran T.',  'Ethnic Wear',2,'₹6,500','Cash',        'pill-green'],
+  ['Meera B.',  'Casual',     6,'₹5,900','Card',        'pill-blue'],
+  ['Arjun P.',  'Activewear', 4,'₹5,600','UPI',         'pill-green'],
+  ['Sneha R.',  'Kids Wear',  7,'₹5,200','BNPL',        'pill-amber'],
+  ['Vijay C.',  'Accessories',9,'₹4,800','Card',        'pill-green'],
+  ['Deepa N.',  'Ethnic Wear',2,'₹4,500','UPI',         'pill-green'],
+  ['Suresh L.', 'Formals',    3,'₹4,200','Card',        'pill-blue'],
+];
+
+const isDark = matchMedia('(prefers-color-scheme: dark)').matches;
+const textColor = isDark ? 'rgba(255,255,255,0.65)' : 'rgba(0,0,0,0.55)';
+const gridColor = isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.06)';
+
+/* ── KPIs ── */
+(function buildKPIs() {
+  const g = document.getElementById('kpiGrid');
+  kpis.forEach(k => {
+    const d = document.createElement('div');
+    d.className = 'kpi';
+    const cls  = k.up === true ? 'kpi-up' : k.up === false ? 'kpi-down' : '';
+    const icon = k.up === true ? '↑ '    : k.up === false ? '↓ '       : '';
+    d.innerHTML = `
+      <div class="kpi-label"><i class="ti ${k.icon}"></i>${k.label}</div>
+      <div class="kpi-value">${k.value}</div>
+      <div class="kpi-sub ${cls}">${icon}${k.sub}</div>`;
+    g.appendChild(d);
+  });
+})();
+
+/* ── Insights ── */
+(function buildInsights() {
+  const r = document.getElementById('insightRow');
+  insights.forEach(i => {
+    const d = document.createElement('div');
+    d.className = 'insight-card';
+    d.innerHTML = `
+      <div class="insight-icon" style="background:${i.bg};color:${i.color}">
+        <i class="ti ${i.icon}"></i>
+      </div>
+      <div class="insight-text">${i.text}</div>`;
+    r.appendChild(d);
+  });
+})();
+
+/* ── Transactions table ── */
+(function buildTable() {
+  const tb = document.getElementById('txTable');
+  const statusMap = {'pill-green':'Completed','pill-blue':'Processing','pill-amber':'Pending'};
+  txData.forEach((r, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td style="color:var(--color-text-secondary)">${i+1}</td>
+      <td style="font-weight:500">${r[0]}</td>
+      <td>${r[1]}</td>
+      <td style="text-align:center">${r[2]}</td>
+      <td style="font-weight:500">${r[3]}</td>
+      <td>${r[4]}</td>
+      <td><span class="pill ${r[5]}">${statusMap[r[5]]}</span></td>`;
+    tb.appendChild(tr);
+  });
+})();
+
+/* ── Item horizontal bars ── */
+(function buildItemBars() {
+  const max = items[0].units;
+  const el  = document.getElementById('itemBars');
+  items.forEach(it => {
+    const pct = Math.round((it.units / max) * 100);
+    const div = document.createElement('div');
+    div.className = 'bar-h';
+    div.innerHTML = `
+      <div class="bar-h-label">${it.name}</div>
+      <div class="bar-h-track"><div class="bar-h-fill" style="width:${pct}%;background:${it.color}"></div></div>
+      <div class="bar-h-val">${it.units} pcs</div>`;
+    el.appendChild(div);
+  });
+})();
+
+/* ── Chart: Revenue + Units ── */
+new Chart(document.getElementById('revChart'), {
+  data: {
+    labels: months,
+    datasets: [
+      { type:'bar',  label:'Revenue', data:revenue, backgroundColor:'#4F46E5', borderRadius:4, yAxisID:'y'  },
+      { type:'line', label:'Units',   data:units,   borderColor:'#0D9488', backgroundColor:'rgba(13,148,136,0.1)',
+        tension:0.4, fill:true, pointRadius:3, yAxisID:'y1' }
+    ]
+  },
+  options: {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ display:false } },
+    scales:{
+      x:  { ticks:{ color:textColor, font:{size:11} }, grid:{ color:gridColor } },
+      y:  { ticks:{ color:textColor, font:{size:11}, callback: v=>'₹'+(v/1000).toFixed(0)+'K' }, grid:{ color:gridColor } },
+      y1: { position:'right', ticks:{ color:textColor, font:{size:11} }, grid:{ display:false } }
+    }
+  }
+});
+
+/* ── Chart: Category donut ── */
+new Chart(document.getElementById('catChart'), {
+  type:'doughnut',
+  data:{ labels:catLabels, datasets:[{ data:catData, backgroundColor:catColors, borderWidth:0 }] },
+  options:{
+    responsive:true, maintainAspectRatio:false, cutout:'60%',
+    plugins:{ legend:{ position:'right', labels:{ color:textColor, font:{size:11}, boxWidth:10, padding:10 } } }
+  }
+});
+
+/* ── Chart: Footfall + Conversion ── */
+new Chart(document.getElementById('footChart'), {
+  data:{
+    labels:weekDays,
+    datasets:[
+      { type:'bar',  label:'Footfall',     data:footfall, backgroundColor:'rgba(79,70,229,0.25)',
+        borderColor:'#4F46E5', borderWidth:1.5, borderRadius:4, yAxisID:'y' },
+      { type:'line', label:'Conversion %', data:convRate, borderColor:'#E11D48',
+        tension:0.4, pointRadius:4, pointBackgroundColor:'#E11D48', yAxisID:'y1' }
+    ]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ display:false } },
+    scales:{
+      x:  { ticks:{ color:textColor, font:{size:11} }, grid:{ color:gridColor } },
+      y:  { ticks:{ color:textColor, font:{size:11} }, grid:{ color:gridColor } },
+      y1: { position:'right', ticks:{ color:textColor, font:{size:11}, callback: v=>v+'%' }, grid:{ display:false } }
+    }
+  }
+});
+
+/* ── Chart: Age segments ── */
+new Chart(document.getElementById('ageChart'), {
+  type:'bar',
+  data:{
+    labels:ageLabels,
+    datasets:[{ data:agePct,
+      backgroundColor:['#7C3AED','#4F46E5','#0D9488','#059669','#D97706','#DC2626'],
+      borderRadius:4 }]
+  },
+  options:{
+    indexAxis:'y', responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ display:false } },
+    scales:{
+      x:{ ticks:{ color:textColor, font:{size:11}, callback: v=>v+'%' }, grid:{ color:gridColor } },
+      y:{ ticks:{ color:textColor, font:{size:11} }, grid:{ display:false } }
+    }
+  }
+});
+
+/* ── Chart: Payment pie ── */
+new Chart(document.getElementById('payChart'), {
+  type:'pie',
+  data:{ labels:payLabels, datasets:[{ data:payData, backgroundColor:payColors, borderWidth:0 }] },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{
+      legend:{
+        position:'bottom',
+        labels:{
+          color:textColor, font:{size:11}, boxWidth:10, padding:10,
+          generateLabels(chart) {
+            const d = chart.data;
+            return d.labels.map((l,i) => ({
+              text: l + ' ' + d.datasets[0].data[i] + '%',
+              fillStyle: d.datasets[0].backgroundColor[i],
+              strokeStyle:'transparent', index:i
+            }));
+          }
+        }
+      }
+    }
+  }
+});
+</script>
+</body>
+</html>

@@ -220,6 +220,9 @@ GROUP BY shift;
 This project demonstrates how SQL can be used to clean, explore, and analyze retail sales data effectively. It provides a strong foundation in data analysis by combining technical SQL skills with practical business insights.
 
 ---
+<p align="center"><i>If you found this project useful, please give it a ⭐</i></p>
+
+---
 
 
 
